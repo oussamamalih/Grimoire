@@ -2,42 +2,83 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreProjectRequest;
+use App\Http\Requests\UpdateProjectRequest;
+use App\Models\Project;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
-   public function index()
-{
+    use AuthorizesRequests;
 
-}
+    public function index()
+    {
+        $projects = auth()->user()->projects()->with('users')->get();
 
-public function create()
-{
+        return view('projects.index', compact('projects'));
+    }
 
-}
+    public function create()
+    {
+        return view('projects.create');
+    }
 
-public function store(StoreProjectRequest $request)
-{
+    public function store(StoreProjectRequest $request)
+    {
+        $project = Project::create($request->validated());
 
-}
+        $project->users()->attach(auth()->id(), [
+            'role' => 'responsable',
+        ]);
 
-public function show(Project $project)
-{
+        return redirect()->route('projects.show', $project)
+            ->with('success', 'Projet créé avec succès.');
+    }
 
-}
+    public function show(Project $project)
+    {
+        $this->authorize('view', $project);
 
-public function edit(Project $project)
-{
+        $project->load('users');
 
-}
+        return view('projects.show', compact('project'));
+    }
 
-public function update(UpdateProjectRequest $request, Project $project)
-{
+    public function edit(Project $project)
+    {
+        $this->authorize('update', $project);
 
-}
+        return view('projects.edit', compact('project'));
+    }
 
-public function destroy(Project $project)
-{
+    public function update(UpdateProjectRequest $request, Project $project)
+    {
+        $this->authorize('update', $project);
 
-}
+        $project->update($request->validated());
+
+        return redirect()->route('projects.show', $project)
+            ->with('success', 'Projet mis à jour avec succès.');
+    }
+
+    public function destroy(Project $project)
+    {
+        $this->authorize('delete', $project);
+
+        $project->delete();
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Projet archivé avec succès.');
+    }
+
+    public function archived()
+    {
+        $projects = Project::onlyTrashed()
+            ->whereHas('users', fn ($q) => $q->where('user_id', auth()->id()))
+            ->with('users')
+            ->get();
+
+        return view('projects.archived', compact('projects'));
+    }
 }
