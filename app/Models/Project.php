@@ -28,4 +28,26 @@ class Project extends Model
             ->withPivot('role')
             ->withTimestamps();
     }
+
+    public function hasUser(User $user): bool
+    {
+        return $this->users()->where('user_id', $user->id)->exists();
+    }
+
+    public function isResponsable(User $user): bool
+    {
+        return $this->users()
+            ->where('user_id', $user->id)
+            ->wherePivot('role', 'responsable')
+            ->exists();
+    }
+
+    public function getUserRole(User $user): ?string
+    {
+        return $this->users()
+            ->where('user_id', $user->id)
+            ->first()
+            ?->pivot
+            ?->role;
+    }
 }

@@ -26,7 +26,7 @@ class ProjectSeeder extends Seeder
             ]);
 
             if ($index === 0) {
-                $project->users()->attach($assistant->id, ['role' => 'etudiantassistant']);
+                $project->users()->attach($assistant->id, ['role' => 'etudiant_assistant']);
             }
         }
     }
