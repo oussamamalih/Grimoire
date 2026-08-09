@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ProjectClosed;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
@@ -56,7 +57,12 @@ class ProjectController extends Controller
     {
         $this->authorize('update', $project);
 
+        $oldStatus = $project->status;
         $project->update($request->validated());
+
+        if ($oldStatus !== 'cloture' && $project->status === 'cloture') {
+            ProjectClosed::dispatch($project);
+        }
 
         return redirect()->route('projects.show', $project)
             ->with('success', 'Projet mis à jour avec succès.');
