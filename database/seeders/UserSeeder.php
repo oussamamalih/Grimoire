@@ -14,16 +14,24 @@ class UserSeeder extends Seeder
     {
         User::factory()->createMany([
             [
-                'name' => 'Responsable Projet',
+                'name' => 'Dr. Claire Martin',
                 'email' => 'responsable@example.com',
             ],
             [
-                'name' => 'Chercheur Senior',
+                'name' => 'Dr. Karim Bennani',
                 'email' => 'chercheur@example.com',
             ],
             [
-                'name' => 'Etudiant Assistant',
+                'name' => 'Yassine El Amrani',
                 'email' => 'assistant@example.com',
+            ],
+            [
+                'name' => 'Dr. Sarah Alami',
+                'email' => 'chercheur2@example.com',
+            ],
+            [
+                'name' => 'Sofia Mansouri',
+                'email' => 'assistant2@example.com',
             ],
         ]);
     }

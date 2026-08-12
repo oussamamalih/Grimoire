@@ -53,15 +53,31 @@
 
                 <p class="text-gray-700 mb-6 whitespace-pre-line">{{ $project->description }}</p>
 
-                <div class="mb-2">
+                <div class="mb-4">
                     <div class="flex justify-between text-sm font-medium text-gray-700 mb-1">
-                        <span>Avancement</span>
-                        <span>{{ $project->avancement }}%</span>
+                        <span>Avancement du projet</span>
+                        <span class="font-bold text-indigo-600">{{ $project->avancement }}%</span>
                     </div>
                     <div class="w-full bg-gray-200 rounded-full h-3">
-                        <div class="bg-indigo-600 h-3 rounded-full" style="width: {{ $project->avancement }}%"></div>
+                        <div class="bg-indigo-600 h-3 rounded-full transition-all duration-300" style="width: {{ $project->avancement }}%"></div>
                     </div>
                 </div>
+
+                @can('updateProgress', $project)
+                    <div class="mt-6 pt-4 border-t border-gray-100 bg-gray-50 p-4 rounded-lg">
+                        <h4 class="text-sm font-semibold text-gray-800 mb-2">Mettre à jour l'avancement (Chercheurs / Responsables)</h4>
+                        <form method="POST" action="{{ route('projects.update-progress', $project) }}" class="flex items-center space-x-4">
+                            @csrf
+                            @method('PATCH')
+                            <div class="flex-1 max-w-xs">
+                                <input type="number" name="avancement" min="0" max="100" value="{{ old('avancement', $project->avancement) }}" class="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required>
+                            </div>
+                            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded text-xs font-semibold hover:bg-indigo-700">
+                                Enregistrer l'avancement
+                            </button>
+                        </form>
+                    </div>
+                @endcan
             </div>
 
             <!-- Liste des Membres -->
@@ -137,11 +153,26 @@
                 </div>
             </div>
 
+            @can('close', $project)
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-6 flex justify-between items-center">
+                    <div>
+                        <h4 class="text-md font-bold text-gray-800">Clôturer ce projet</h4>
+                        <p class="text-xs text-gray-600">La clôture déclenche la génération asynchrone du rapport de synthèse et l'archivage du projet.</p>
+                    </div>
+                    <form method="POST" action="{{ route('projects.close', $project) }}" onsubmit="return confirm('Êtes-vous sûr de vouloir clôturer ce projet et générer le rapport de synthèse ?');">
+                        @csrf
+                        <button type="submit" class="px-4 py-2 bg-purple-600 text-white text-xs font-semibold rounded hover:bg-purple-700">
+                            Clôturer & Générer Rapport
+                        </button>
+                    </form>
+                </div>
+            @endcan
+
             @can('delete', $project)
                 <div class="bg-red-50 border border-red-200 rounded-lg p-6 flex justify-between items-center">
                     <div>
                         <h4 class="text-md font-bold text-red-800">Archiver ce projet</h4>
-                        <p class="text-xs text-red-600">Le projet sera placé dans la corbeille d'archivage.</p>
+                        <p class="text-xs text-red-600">Le projet sera placé dans la corbeille d'archivage (SoftDeletes).</p>
                     </div>
                     <form method="POST" action="{{ route('projects.destroy', $project) }}" onsubmit="return confirm('Êtes-vous sûr de vouloir archiver ce projet ?');">
                         @csrf

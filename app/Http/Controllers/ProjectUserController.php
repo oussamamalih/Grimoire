@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\MemberAddedToProject;
 use App\Http\Requests\AddProjectMemberRequest;
 use App\Http\Requests\UpdateProjectMemberRequest;
 use App\Models\Project;
@@ -39,6 +40,9 @@ class ProjectUserController extends Controller
             'role' => $role,
         ]);
 
+        $user = User::findOrFail($userId);
+        event(new MemberAddedToProject($project, $user, $role));
+
         return redirect()->route('projects.show', $project)
             ->with('success', 'Le membre a été ajouté au projet avec succès.');
     }
@@ -56,6 +60,15 @@ class ProjectUserController extends Controller
         }
 
         $role = $request->validated('role');
+        $currentRole = $project->getUserRole($user);
+
+        if ($currentRole === 'responsable' && $role !== 'responsable') {
+            $responsablesCount = $project->users()->wherePivot('role', 'responsable')->count();
+            if ($responsablesCount <= 1) {
+                return redirect()->route('projects.show', $project)
+                    ->with('error', 'Un projet doit toujours posséder au moins un responsable.');
+            }
+        }
 
         $project->users()->sync([
             $user->id => ['role' => $role]
@@ -75,6 +88,16 @@ class ProjectUserController extends Controller
         if (! $project->hasUser($user)) {
             return redirect()->route('projects.show', $project)
                 ->with('error', 'Cet utilisateur ne fait pas partie du projet.');
+        }
+
+        $currentRole = $project->getUserRole($user);
+
+        if ($currentRole === 'responsable') {
+            $responsablesCount = $project->users()->wherePivot('role', 'responsable')->count();
+            if ($responsablesCount <= 1) {
+                return redirect()->route('projects.show', $project)
+                    ->with('error', 'Un projet doit toujours posséder au moins un responsable.');
+            }
         }
 
         $project->users()->detach($user->id);

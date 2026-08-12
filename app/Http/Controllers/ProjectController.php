@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\ProjectClosed;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
@@ -66,10 +67,40 @@ class ProjectController extends Controller
     {
         $this->authorize('delete', $project);
 
+        $project->update(['status' => 'cloture']);
+        event(new ProjectClosed($project));
         $project->delete();
 
         return redirect()->route('projects.index')
             ->with('success', 'Projet archivé avec succès.');
+    }
+
+    public function close(Project $project)
+    {
+        $this->authorize('close', $project);
+
+        $project->update(['status' => 'cloture']);
+        event(new ProjectClosed($project));
+        $project->delete();
+
+        return redirect()->route('projects.index')
+            ->with('success', 'Projet clôturé avec succès.');
+    }
+
+    public function updateProgress(Request $request, Project $project)
+    {
+        $this->authorize('updateProgress', $project);
+
+        $validated = $request->validate([
+            'avancement' => ['required', 'integer', 'min:0', 'max:100'],
+        ]);
+
+        $project->update([
+            'avancement' => $validated['avancement'],
+        ]);
+
+        return redirect()->route('projects.show', $project)
+            ->with('success', "L'avancement du projet a été mis à jour à {$validated['avancement']}%.");
     }
 
     public function archived()

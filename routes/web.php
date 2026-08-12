@@ -10,8 +10,15 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
-    $projects = auth()->user()->projects()->with('users')->get();
-    return view('dashboard', compact('projects'));
+    $user = auth()->user();
+    $projects = $user->projects()->with('users')->get();
+
+    $responsableCount = $projects->filter(fn ($p) => $p->pivot->role === 'responsable')->count();
+    $chercheurCount = $projects->filter(fn ($p) => $p->pivot->role === 'chercheur')->count();
+    $assistantCount = $projects->filter(fn ($p) => $p->pivot->role === 'etudiant_assistant')->count();
+    $avgProgress = $projects->count() > 0 ? round($projects->avg('avancement')) : 0;
+
+    return view('dashboard', compact('projects', 'responsableCount', 'chercheurCount', 'assistantCount', 'avgProgress'));
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -20,6 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('projects/archived', [ProjectController::class, 'archived'])->name('projects.archived');
+    Route::post('projects/{project}/close', [ProjectController::class, 'close'])->name('projects.close');
+    Route::patch('projects/{project}/progress', [ProjectController::class, 'updateProgress'])->name('projects.update-progress');
     Route::resource('projects', ProjectController::class);
 
     Route::get('projects/{project}/members/create', [ProjectUserController::class, 'create'])->name('projects.members.create');
