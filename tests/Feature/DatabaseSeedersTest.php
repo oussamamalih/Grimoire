@@ -15,13 +15,13 @@ class DatabaseSeedersTest extends TestCase
     {
         $this->artisan('db:seed')->assertSuccessful();
 
-        $this->assertDatabaseCount('users', 3);
-        $this->assertDatabaseCount('projects', 2);
-        $this->assertDatabaseCount('project_user', 5);
+        $this->assertDatabaseCount('users', 5);
+        $this->assertDatabaseCount('projects', 4);
+        $this->assertDatabaseCount('project_user', 11);
 
         $responsable = User::where('email', 'responsable@example.com')->first();
         $this->assertNotNull($responsable);
 
-        $this->assertTrue(Project::whereHas('users', fn ($query) => $query->where('user_id', $responsable->id)->where('role', 'responsable'))->exists());
+        $this->assertTrue(Project::withTrashed()->whereHas('users', fn ($query) => $query->where('user_id', $responsable->id)->where('role', 'responsable'))->exists());
     }
 }

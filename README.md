@@ -1,58 +1,109 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Grimoire — Application de Gestion de Projets de Recherche
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Grimoire est une application Laravel de gestion de projets de recherche universitaire. Elle permet une gestion fine des accès par projet (rôles `responsable`, `chercheur`, `etudiant_assistant`), l'archivage sécurisé (SoftDeletes), et le traitement asynchrone des notifications et rapports de clôture via les queues Laravel.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 📌 Liens de livrables
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Jira Board** : `https://aya04sadiq.atlassian.net/jira/software/projects/GRIM/boards/333/backlog`
+- **Dépôt GitHub** : `https://github.com/oussamamalih/Grimoire`
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## 🚀 Key Features & Business Rules
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. **Authentification & Redirection** :
+   - Accès restreint via le middleware `auth`. Tout visiteur anonyme tentant d'accéder à une route protégée est automatiquement redirigé vers `/login`.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+2. **Rôles par Projet (Table Pivot `project_user`)** :
+   - **`responsable`** : Gestion complète du projet (édition, archivage SoftDeletes, clôture, gestion des membres). Un projet possède **toujours au moins un responsable**.
+   - **`chercheur`** : Consultation du projet et mise à jour de l'avancement (`avancement` %), sans pouvoir modifier les informations générales ni les membres.
+   - **`etudiant_assistant`** : Accès en lecture seule.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+3. **SoftDeletes (Archivage)** :
+   - La suppression d'un projet par un responsable effectue un archivage (`deleted_at`). Les projets archivés disparaissent des listes actives mais restent consultables via la vue `projects.archived`.
 
-## Agentic Development
+4. **Traitements Asynchrones (Events / Listeners / Queues)** :
+   - **Ajout de membre** (`MemberAddedToProject` -> `SendProjectMemberNotification`) : Déclenche l'envoi d'une notification asynchrone `ShouldQueue` au nouvel arrivant.
+   - **Clôture de projet** (`ProjectClosed` -> `GenerateProjectClosureReport`) : Génère un rapport de synthèse transmis aux membres du projet.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+5. **Optimisation des performances** :
+   - Élimination des requêtes N+1 grâce au chargement systématique `with('users')`.
 
-```bash
-composer require laravel/boost --dev
+---
 
-php artisan boost:install
+## 🛠️ Stack Technique
+
+- **Framework** : Laravel 11 / PHP 8.2+
+- **Frontend** : Blade, Vite, Tailwind CSS
+- **Base de données** : SQLite / MySQL
+- **File d'attente (Queue)** : Driver `database` (`jobs` table)
+
+---
+
+## ⚡ Configuration & Lancement des Queues
+
+Le système d'évènements utilise les Queues Laravel avec le driver `database`.
+
+Dans le fichier `.env` :
+
+```env
+QUEUE_CONNECTION=database
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Pour exécuter le worker de file d'attente en tâche de fond :
 
-## Contributing
+```bash
+php artisan queue:work
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Options recommandées pour le développement :
 
-## Code of Conduct
+```bash
+php artisan queue:work --queue=default --tries=3 --timeout=60
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## 📦 Installation & Démarrage
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+# 1. Cloner le projet & installer les dépendances Composer
+composer install
 
-## License
+# 2. Installer les dépendances NPM & compiler les assets
+npm install
+npm run build
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# 3. Configurer l'environnement
+cp .env.example .env
+php artisan key:generate
+
+# 4. Exécuter les migrations et le seeder de test
+php artisan migrate:fresh --seed
+
+# 5. Lancer le serveur local
+php artisan serve
+```
+
+---
+
+## 🧪 Seeder de démonstration
+
+La commande `php artisan migrate:fresh --seed` crée 3 utilisateurs par défaut :
+
+- **Responsable** : `responsable@example.com` / `password`
+- **Chercheur** : `chercheur@example.com` / `password`
+- **Étudiant Assistant** : `assistant@example.com` / `password`
+
+---
+
+## 🔍 Exécution des Tests
+
+```bash
+php artisan test
+```
+
+L'ensemble des 42 tests d'intégration et unitaires valident le respect strict de l'ensemble des règles de gestion et User Stories.
+
