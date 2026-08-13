@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Events\MemberAddedToProject;
+use App\Events\MemberAdded;
 use App\Events\ProjectClosed;
 use App\Models\Project;
 use App\Models\User;
@@ -33,7 +33,7 @@ class ProjectAsyncWorkflowTest extends TestCase
             ]);
 
         $response->assertRedirect(route('projects.show', $project));
-        Event::assertDispatched(MemberAddedToProject::class, function ($event) use ($project, $member) {
+        Event::assertDispatched(MemberAdded::class, function ($event) use ($project, $member) {
             return $event->project->id === $project->id
                 && $event->user->id === $member->id;
         });
