@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\MemberAddedToProject;
 use App\Http\Requests\AddProjectMemberRequest;
 use App\Http\Requests\UpdateProjectMemberRequest;
 use App\Models\Project;
@@ -41,7 +40,7 @@ class ProjectUserController extends Controller
         ]);
 
         $user = User::findOrFail($userId);
-        event(new MemberAddedToProject($project, $user, $role));
+        event(new \App\Events\MemberAdded($user, $project, $role));
 
         return redirect()->route('projects.show', $project)
             ->with('success', 'Le membre a été ajouté au projet avec succès.');

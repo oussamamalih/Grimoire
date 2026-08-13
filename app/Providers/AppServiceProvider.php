@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
-use App\Events\MemberAddedToProject;
+use App\Events\MemberAdded;
 use App\Events\ProjectClosed;
-use App\Listeners\GenerateProjectClosureReport;
-use App\Listeners\SendProjectMemberNotification;
+use App\Listeners\SendMemberNotification;
+use App\Listeners\GenerateProjectReport;
 use App\Models\Project;
 use App\Policies\ProjectPolicy;
 use Illuminate\Support\Facades\Event;
@@ -29,7 +29,15 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Project::class, ProjectPolicy::class);
 
-        Event::listen(MemberAddedToProject::class, SendProjectMemberNotification::class);
-        Event::listen(ProjectClosed::class, GenerateProjectClosureReport::class);
+        Event::listen(
+            MemberAdded::class,
+            SendMemberNotification::class
+        );
+
+        Event::listen(
+            ProjectClosed::class,
+            GenerateProjectReport::class
+        );
     }
 }
+

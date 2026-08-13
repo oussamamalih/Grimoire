@@ -11,5 +11,14 @@ class ProjectClosed
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public function __construct(public Project $project) {}
+    public Project $project;
+
+    /**
+     * Create a new event instance.
+     */
+    public function __construct(Project $project)
+    {
+        $this->project = $project;
+    }
 }
+

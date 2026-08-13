@@ -1,6 +1,6 @@
 # Grimoire — Application de Gestion de Projets de Recherche
 
-Grimoire est une application Laravel de gestion de projets de recherche universitaire. Elle permet une gestion fine des accès par projet (rôles `responsable`, `chercheur`, `etudiant_assistant`), l'archivage sécurisé (SoftDeletes), et le traitement asynchrone des notifications et rapports de clôture via les queues Laravel.
+Grimoire est une application web conçue pour faciliter le suivi des projets de recherche, la gestion des équipes académiques (rôles `responsable`, `chercheur`, `etudiant_assistant`), l'archivage sécurisé (SoftDeletes) et le traitement asynchrone des notifications et des rapports de synthèse.
 
 ---
 
@@ -25,8 +25,8 @@ Grimoire est une application Laravel de gestion de projets de recherche universi
    - La suppression d'un projet par un responsable effectue un archivage (`deleted_at`). Les projets archivés disparaissent des listes actives mais restent consultables via la vue `projects.archived`.
 
 4. **Traitements Asynchrones (Events / Listeners / Queues)** :
-   - **Ajout de membre** (`MemberAddedToProject` -> `SendProjectMemberNotification`) : Déclenche l'envoi d'une notification asynchrone `ShouldQueue` au nouvel arrivant.
-   - **Clôture de projet** (`ProjectClosed` -> `GenerateProjectClosureReport`) : Génère un rapport de synthèse transmis aux membres du projet.
+   - **Ajout de membre** (`MemberAdded` -> `SendMemberNotification`) : Déclenche l'envoi d'une notification asynchrone `ShouldQueue` au nouvel arrivant enregistrée dans la table `notifications`.
+   - **Clôture de projet** (`ProjectClosed` -> `GenerateProjectReport`) : Génère un rapport de synthèse au format `.txt` enregistré dans le stockage local (`storage/app/reports/`).
 
 5. **Optimisation des performances** :
    - Élimination des requêtes N+1 grâce au chargement systématique `with('users')`.
@@ -56,12 +56,6 @@ Pour exécuter le worker de file d'attente en tâche de fond :
 
 ```bash
 php artisan queue:work
-```
-
-Options recommandées pour le développement :
-
-```bash
-php artisan queue:work --queue=default --tries=3 --timeout=60
 ```
 
 ---
@@ -99,11 +93,29 @@ La commande `php artisan migrate:fresh --seed` crée 3 utilisateurs par défaut 
 
 ---
 
+## ⚡ Architecture Asynchrone
+
+### 🔔 Événements & Listeners
+
+#### **Flux 1 : Ajout d'un membre**
+Lorsqu'un responsable ajoute un nouvel utilisateur à un projet :
+1. L'action est traitée par `ProjectUserController::store()`.
+2. L'événement `App\Events\MemberAdded` est dispatché.
+3. Le listener `App\Listeners\SendMemberNotification` capte l'événement et l'empile de façon asynchrone (`ShouldQueue`).
+4. Le worker traite la tâche et envoie la notification `App\Notifications\MemberAddedNotification` via le canal `database`.
+
+#### **Flux 2 : Clôture de Projet**
+Lorsqu'un projet est clôturé (statut mis à jour vers `cloture`) :
+1. L'action est traitée par `ProjectController::update()`.
+2. L'événement `App\Events\ProjectClosed` est dispatché avec le modèle `Project`.
+3. Le listener `App\Listeners\GenerateProjectReport` capte l'événement et l'empile de façon asynchrone (`ShouldQueue`).
+4. Le worker exécute la tâche et compile un rapport de synthèse au format `.txt` dans `storage/app/reports/`.
+
+---
+
 ## 🔍 Exécution des Tests
 
 ```bash
 php artisan test
 ```
-
-L'ensemble des 42 tests d'intégration et unitaires valident le respect strict de l'ensemble des règles de gestion et User Stories.
 
